@@ -153,3 +153,25 @@ jobs:
 
       - name: Test Suite
         run: php tests/Smoke/WithoutOptionalDependencies.php vendor/autoload.php
+
+  tests-passed:
+    name: Tests Passed
+    if: always()
+    needs:
+      - checks
+      - tests
+      - versioned-storage-tests
+      - without-optional-dependencies-tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify matrix
+        env:
+          CHECKS: ${{ needs.tests.result }}
+          TESTS: ${{ needs.tests.result }}
+          VERSIONED_STORAGE_TESTS: ${{ needs.tests.result }}
+          WITHOUT_OPTIONAL_DEPENDENCIES_TESTS: ${{ needs.tests.result }}
+        run: |
+          test "$CHECKS" = "success"
+          test "$TESTS" = "success"
+          test "$VERSIONED_STORAGE_TESTS" = "success"
+          test "$WITHOUT_OPTIONAL_DEPENDENCIES_TESTS" = "success"
