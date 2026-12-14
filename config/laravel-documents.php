@@ -6,6 +6,10 @@ return [
 
     'latest_snapshot_wins' => false,
 
+    // Run the coalescing and target event migrations with `php artisan migrate`. Disable it only
+    // when coalescing is not used; the package relies on its own schema.
+    'load_migrations' => true,
+
     'coalescing' => [
         'enabled' => false,
         'record_target_events' => false,

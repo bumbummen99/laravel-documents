@@ -32,8 +32,12 @@ Publish the configuration to customize the snapshot cache:
 php artisan vendor:publish --tag="laravel-documents-config"
 ```
 
-The base package does not require database migrations. Optional versioned
-storage and coalesced generation have their own migration setup described below.
+The base package does not use database tables. The tables for optional
+coalesced generation are created by `php artisan migrate`; set
+`load_migrations` to `false` to skip them when coalescing is not used. The
+migrations are not published, so schema changes arrive with package updates.
+Optional versioned storage has its own migration setup
+described below.
 
 ## Usage
 
@@ -504,11 +508,9 @@ wakeup normally processes it; a request arriving during generation replaces the
 pending snapshot and the worker continues with the newest one. Intermediate
 snapshots may be skipped. This mode currently requires the built-in `versioned`
 storage and `skyraptor/laravel-versioned-storage` 0.2.0-beta.1 or a compatible
-version. Install and migrate that package first, then publish and run the
-Documents migration:
+version. Install that package, then run both packages' migrations:
 
 ```bash
-php artisan vendor:publish --tag=laravel-documents-migrations
 php artisan migrate
 ```
 
@@ -537,7 +539,7 @@ Schedule::command('laravel-versioned-storage:cleanup')->everyMinute();
 superseded before it could be recorded, or `true` when it was accepted.
 Dispatch errors throw even though the recorded request remains recoverable.
 
-For optional target feedback, publish and run the target-events migration on the
+For optional target feedback, migrate the target-events table on the
 coalescing connection, then enable `coalescing.record_target_events` in every
 worker and scheduler. `Documents::targetEventCursor($target)` returns the
 current cursor; `Documents::targetEvents($target, $cursor)` returns later
@@ -832,6 +834,15 @@ individually; unique locks are shared across subclasses for the same target.
 Custom unique jobs using Laravel's `SerializesModels` also release that shared
 lock when Laravel deletes or fails the job because a related model is missing.
 The model must not be part of the frozen document input.
+
+### Upgrading from the published migrations
+
+The `laravel-documents-migrations` publish tag was removed; the package now
+loads its migrations itself. Delete previously published copies of
+`2026_11_27_105147_create_document_coalescing_tables.php` and
+`2026_11_28_000000_create_document_target_events_table.php` from
+`database/migrations`. Already migrated databases need no changes, because the
+package migrations use the same file names.
 
 ### Upgrading from the previous API
 

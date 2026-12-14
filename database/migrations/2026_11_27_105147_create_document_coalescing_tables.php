@@ -10,7 +10,9 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create('document_coalescing_targets', function (Blueprint $table): void {
+        $schema = Schema::connection(config('laravel-documents.coalescing.connection'));
+
+        $schema->create('document_coalescing_targets', function (Blueprint $table): void {
             $table->string('target_key', 64)->primary();
             $table->string('latest_snapshot')->nullable();
             $table->string('latest_fingerprint', 64)->nullable();
@@ -24,7 +26,7 @@ return new class extends Migration
             $table->string('published_version')->nullable();
         });
 
-        Schema::create('document_coalescing_stages', function (Blueprint $table): void {
+        $schema->create('document_coalescing_stages', function (Blueprint $table): void {
             $table->string('version')->primary();
             $table->string('target_key', 64);
             $table->boolean('discarding')->default(false);
@@ -34,7 +36,8 @@ return new class extends Migration
 
     public function down(): void
     {
-        Schema::dropIfExists('document_coalescing_stages');
-        Schema::dropIfExists('document_coalescing_targets');
+        $schema = Schema::connection(config('laravel-documents.coalescing.connection'));
+        $schema->dropIfExists('document_coalescing_stages');
+        $schema->dropIfExists('document_coalescing_targets');
     }
 };

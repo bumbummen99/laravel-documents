@@ -3,6 +3,8 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Config;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\ServiceProvider;
 use SkyRaptor\LaravelDocuments\DocumentGenerator;
 use SkyRaptor\LaravelDocuments\DocumentPublisher;
@@ -24,6 +26,7 @@ use SkyRaptor\LaravelDocuments\Tests\Fixtures\RecordStorageContext;
 it('merges the package configuration', function () {
     expect(config('laravel-documents'))->toBe([
         'latest_snapshot_wins' => false,
+        'load_migrations' => true,
         'coalescing' => [
             'enabled' => false,
             'record_target_events' => false,
@@ -120,18 +123,36 @@ it('publishes only the package configuration', function () {
         ->and(array_values($paths))->toBe([config_path('laravel-documents.php')]);
 });
 
-it('publishes the coalescing and target event migrations', function () {
-    $paths = ServiceProvider::pathsToPublish(LaravelDocumentsServiceProvider::class, 'laravel-documents-migrations');
+it('does not publish its migrations', function () {
+    expect(ServiceProvider::pathsToPublish(LaravelDocumentsServiceProvider::class, 'laravel-documents-migrations'))->toBe([]);
+});
 
-    expect($paths)->toHaveCount(2)
-        ->and(array_map('realpath', array_keys($paths)))->toBe([
-            realpath(__DIR__.'/../../database/migrations/2026_11_27_105147_create_document_coalescing_tables.php'),
-            realpath(__DIR__.'/../../database/migrations/2026_11_28_000000_create_document_target_events_table.php'),
-        ])
-        ->and(array_values($paths))->toBe([
-            database_path('migrations/2026_11_27_105147_create_document_coalescing_tables.php'),
-            database_path('migrations/2026_11_28_000000_create_document_target_events_table.php'),
-        ]);
+it('loads its migrations unless disabled', function () {
+    $migrations = realpath(__DIR__.'/../../database/migrations');
+
+    expect(in_array($migrations, array_map('realpath', app('migrator')->paths()), true))->toBeTrue();
+
+    $paths = app('migrator')->paths();
+    Config::set('laravel-documents.load_migrations', false);
+    (new LaravelDocumentsServiceProvider($this->app))->boot();
+
+    expect(app('migrator')->paths())->toBe($paths);
+});
+
+it('creates the coalescing tables on the coalescing connection', function () {
+    Config::set('database.connections.coalescing', ['driver' => 'sqlite', 'database' => ':memory:', 'prefix' => '']);
+    Config::set('laravel-documents.coalescing.connection', 'coalescing');
+    $migration = require __DIR__.'/../../database/migrations/2026_11_27_105147_create_document_coalescing_tables.php';
+
+    $migration->up();
+
+    expect(Schema::connection('coalescing')->hasTable('document_coalescing_targets'))->toBeTrue()
+        ->and(Schema::connection('coalescing')->hasTable('document_coalescing_stages'))->toBeTrue()
+        ->and(Schema::hasTable('document_coalescing_targets'))->toBeFalse();
+
+    $migration->down();
+
+    expect(Schema::connection('coalescing')->hasTable('document_coalescing_targets'))->toBeFalse();
 });
 
 it('does not register a placeholder command', function () {
