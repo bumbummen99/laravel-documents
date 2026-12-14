@@ -6,6 +6,8 @@ on:
 
 permissions:
   contents: write
+  pull-requests: write
+  actions: write
 
 jobs:
   update:
@@ -14,19 +16,24 @@ jobs:
 
     steps:
       - name: Checkout code
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: master
 
       - name: Update changelog
-        uses: stefanzweifel/changelog-updater-action@v1
+        uses: stefanzweifel/changelog-updater-action@f7c43fed0c8760b25199be6eae5c28fc22830ec6 # v1
         with:
           latest-version: ${{ github.event.release.name }}
           release-notes: ${{ github.event.release.body }}
 
-      - name: Commit updated changelog
-        uses: stefanzweifel/git-auto-commit-action@v7
+      - name: Create Pull Request
+        id: pull-request
+        uses: peter-evans/create-pull-request@v8
         with:
-          branch: master
-          commit_message: Update CHANGELOG
-          file_pattern: CHANGELOG.md
+          branch: update-changelog
+          base: master
+          add-paths: CHANGELOG.md
+          commit-message: Update CHANGELOG
+          title: Update CHANGELOG
+          body: Automatically update CHANGELOG.md with the latest release notes.
+          sign-commits: true
