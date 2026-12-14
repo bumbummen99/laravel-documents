@@ -34,8 +34,9 @@ php artisan vendor:publish --tag="laravel-documents-config"
 
 The base package does not use database tables. The tables for optional
 coalesced generation are created by `php artisan migrate`; set
-`load_migrations` to `false` to skip them or to publish and customize the
-migrations instead. Optional versioned storage has its own migration setup
+`load_migrations` to `false` to skip them when coalescing is not used. The
+migrations are not published, so schema changes arrive with package updates.
+Optional versioned storage has its own migration setup
 described below.
 
 ## Usage
@@ -833,6 +834,15 @@ individually; unique locks are shared across subclasses for the same target.
 Custom unique jobs using Laravel's `SerializesModels` also release that shared
 lock when Laravel deletes or fails the job because a related model is missing.
 The model must not be part of the frozen document input.
+
+### Upgrading from the published migrations
+
+The `laravel-documents-migrations` publish tag was removed; the package now
+loads its migrations itself. Delete previously published copies of
+`2026_11_27_105147_create_document_coalescing_tables.php` and
+`2026_11_28_000000_create_document_target_events_table.php` from
+`database/migrations`. Already migrated databases need no changes, because the
+package migrations use the same file names.
 
 ### Upgrading from the previous API
 

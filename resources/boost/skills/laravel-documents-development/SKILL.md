@@ -70,7 +70,8 @@ Use this skill when a Laravel application needs to integrate the Laravel Documen
   original storage exceptions. Comparison and dispatch are not atomic.
 - Publish `laravel-documents-config` to customize cache settings. `php artisan migrate`
   creates the optional coalescing tables on `coalescing.connection`; set
-  `load_migrations` to false to skip or publish them.
+  `load_migrations` to false only to skip them. The migrations
+  are not publishable; never copy or edit them in the application.
 - To prevent old queued snapshots from overwriting newer HTTP publications,
   set `public static ?bool $latestSnapshotWins = true` on the document or
   `laravel-documents.latest_snapshot_wins` globally. Null inherits; false opts
