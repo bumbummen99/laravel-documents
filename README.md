@@ -32,8 +32,11 @@ Publish the configuration to customize the snapshot cache:
 php artisan vendor:publish --tag="laravel-documents-config"
 ```
 
-The base package does not require database migrations. Optional versioned
-storage and coalesced generation have their own migration setup described below.
+The base package does not use database tables. The tables for optional
+coalesced generation are created by `php artisan migrate`; set
+`load_migrations` to `false` to skip them or to publish and customize the
+migrations instead. Optional versioned storage has its own migration setup
+described below.
 
 ## Usage
 
@@ -504,11 +507,9 @@ wakeup normally processes it; a request arriving during generation replaces the
 pending snapshot and the worker continues with the newest one. Intermediate
 snapshots may be skipped. This mode currently requires the built-in `versioned`
 storage and `skyraptor/laravel-versioned-storage` 0.2.0-beta.1 or a compatible
-version. Install and migrate that package first, then publish and run the
-Documents migration:
+version. Install that package, then run both packages' migrations:
 
 ```bash
-php artisan vendor:publish --tag=laravel-documents-migrations
 php artisan migrate
 ```
 
@@ -537,7 +538,7 @@ Schedule::command('laravel-versioned-storage:cleanup')->everyMinute();
 superseded before it could be recorded, or `true` when it was accepted.
 Dispatch errors throw even though the recorded request remains recoverable.
 
-For optional target feedback, publish and run the target-events migration on the
+For optional target feedback, migrate the target-events table on the
 coalescing connection, then enable `coalescing.record_target_events` in every
 worker and scheduler. `Documents::targetEventCursor($target)` returns the
 current cursor; `Documents::targetEvents($target, $cursor)` returns later

@@ -68,8 +68,9 @@ Use this skill when a Laravel application needs to integrate the Laravel Documen
   it through cleanup; changing stores does not migrate existing locks.
   Lock-release failures are reported without failing completed writes or masking
   original storage exceptions. Comparison and dispatch are not atomic.
-- Publish `laravel-documents-config` to customize cache settings. The base
-  package has no migrations unless optional coalescing is enabled.
+- Publish `laravel-documents-config` to customize cache settings. `php artisan migrate`
+  creates the optional coalescing tables on `coalescing.connection`; set
+  `load_migrations` to false to skip or publish them.
 - To prevent old queued snapshots from overwriting newer HTTP publications,
   set `public static ?bool $latestSnapshotWins = true` on the document or
   `laravel-documents.latest_snapshot_wins` globally. Null inherits; false opts
@@ -84,8 +85,8 @@ Use this skill when a Laravel application needs to integrate the Laravel Documen
   Opt in consistently across HTTP and workers; untracked legacy/opted-out
   snapshots retain publication-order behavior.
 - For recoverable coalesced queued generation, install Versioned Storage
-  0.2.0-beta.1 or a compatible release and run its migrations, publish
-  `laravel-documents-migrations`, and migrate on the same connection. Enable
+  0.2.0-beta.1 or a compatible release and run both packages'
+  migrations on the same connection. Enable
   `laravel-documents.coalescing.enabled` and `latest_snapshot_wins`, and use
   versioned storage for all snapshots. Call `Documents::dispatchCoalesced($document->render(),
   connection: 'redis', queue: 'pdf')`; unlike `makeJob()`, this dispatches.
